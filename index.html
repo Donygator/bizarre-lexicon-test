@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#201C38">
+<title>Bizarre Lexicon — Page de test</title>
+<style>
+  :root{--encre:#161425;--fond:#201C38;--violet:#41365F;--papier:#FFF8E9;--or:#FFDA69;--dj:#71E6EB;--mg:#ED8ED4;--txt2:#C5BFD5;--bord:#514A65;--err:#FFD2AF}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--encre);color:var(--papier);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px 14px 40px}
+  h1{font-style:italic;font-weight:800;font-size:26px;margin:4px 0 2px;letter-spacing:.3px}
+  h1 span{color:var(--or)}
+  h2{font-size:18px;margin:0 0 8px;color:var(--or)}
+  .sub{color:var(--txt2);font-size:14px;margin:0 0 16px}
+  section{background:var(--fond);border:1px solid var(--bord);border-radius:5px;padding:14px;margin:0 0 16px;box-shadow:2px 3px 0 #080711}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{min-height:44px;padding:0 16px;border-radius:5px;border:2px solid var(--dj);background:transparent;color:var(--dj);font:600 16px system-ui,sans-serif}
+  button.primary{background:var(--or);border-color:var(--or);color:var(--encre)}
+  button.stop{background:var(--dj);color:var(--encre)}
+  button:disabled{opacity:.45}
+  input,textarea{width:100%;min-height:44px;padding:10px;border-radius:5px;border:1px solid var(--bord);background:var(--encre);color:var(--papier);font:17px system-ui,sans-serif}
+  textarea{min-height:80px;resize:vertical}
+  label{display:block;font-weight:600;margin:0 0 6px}
+  .status{margin:10px 0 0;padding:10px;border-radius:5px;background:var(--violet);font-size:15px}
+  .status.err{background:transparent;border:1px solid var(--err);color:var(--err)}
+  .status.ok{background:transparent;border:1px solid var(--dj);color:var(--dj)}
+  .interim{color:var(--txt2);font-style:italic}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chips button{min-height:36px;padding:0 10px;font-size:14px;border-width:1px}
+  .src{border-top:1px solid var(--bord);padding:10px 0 4px}
+  .src h3{margin:0 0 4px;font-size:16px}
+  .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+  .b-ok{background:var(--dj);color:var(--encre)} .b-ko{background:var(--err);color:var(--encre)} .b-mid{background:var(--or);color:var(--encre)}
+  .src ul{margin:4px 0 0;padding-left:20px;font-size:14px}
+  .src li{margin:2px 0}
+  .muted{color:var(--txt2);font-size:13px}
+  pre{white-space:pre-wrap;word-break:break-word;background:var(--encre);border:1px solid var(--bord);padding:10px;border-radius:5px;font-size:12px;max-height:260px;overflow:auto}
+  .listening{display:flex;align-items:center;gap:8px;color:var(--dj);font-weight:600}
+  .wave{display:inline-flex;gap:3px;align-items:center;height:18px}
+  .wave i{width:3px;height:100%;background:var(--dj);animation:w .85s ease-in-out infinite alternate}
+  .wave i:nth-child(2n){animation-delay:-.4s}.wave i:nth-child(3n){animation-delay:-.2s}
+  @keyframes w{from{transform:scaleY(1)}to{transform:scaleY(.5)}}
+  @media (prefers-reduced-motion:reduce){.wave i{animation:none}}
+</style>
+</head>
+<body>
+<h1>Bizarre Lexicon <span>· Test</span></h1>
+<p class="sub">Page technique jetable. Elle vérifie deux choses sur ton téléphone : la dictée en anglais et la recherche automatique de mots.</p>
+
+<section id="env">
+  <h2>0 · Ton appareil</h2>
+  <div id="env-out" class="muted">Analyse…</div>
+</section>
+
+<section>
+  <h2>1 · Dictée en anglais</h2>
+  <label for="answer">Ta traduction en anglais</label>
+  <textarea id="answer" lang="en" placeholder="Le texte dicté arrive ici, et reste modifiable."></textarea>
+  <div class="row" style="margin-top:10px">
+    <button id="mic">🎤 Dicter en anglais</button>
+    <button id="stop" class="stop" hidden>■ Arrêter</button>
+  </div>
+  <div id="dict-status" class="status" role="status">Prêt. Appuie sur « Dicter en anglais » et dis par exemple : <em lang="en">I have worked here for three years.</em></div>
+  <div id="interim" class="interim"></div>
+</section>
+
+<section>
+  <h2>2 · Recherche de mots</h2>
+  <label for="word">Mot ou expression en anglais</label>
+  <div class="row"><input id="word" lang="en" autocomplete="off" autocapitalize="off" placeholder="ex. bank" style="flex:1"><button id="go" class="primary">Chercher</button></div>
+  <div class="chips" id="chips"></div>
+  <p class="muted">Astuce : touche « Tout tester » pour lancer la liste d’essai complète d’un coup.</p>
+  <div class="row"><button id="all">Tout tester</button></div>
+  <div id="results"></div>
+</section>
+
+<section>
+  <h2>3 · Rapport pour Claude</h2>
+  <p class="muted">Quand tu as fini, touche « Copier le rapport » et colle-le dans la conversation.</p>
+  <div class="row"><button id="copy" class="primary">Copier le rapport</button></div>
+  <pre id="report"></pre>
+</section>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const log = {env:{}, dictation:[], lookups:{}};
+  const render = () => { $("#report").textContent = JSON.stringify(log, null, 1); };
+
+  /* ---------- 0. Environnement ---------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  log.env = {
+    userAgent: navigator.userAgent,
+    secureContext: window.isSecureContext,
+    standalone: matchMedia("(display-mode: standalone)").matches,
+    speechRecognition: SR ? (window.SpeechRecognition ? "SpeechRecognition" : "webkitSpeechRecognition") : "absent",
+    online: navigator.onLine,
+    langue: navigator.language,
+    date: new Date().toISOString()
+  };
+  $("#env-out").innerHTML =
+    "Connexion sécurisée (HTTPS) : <b>" + (log.env.secureContext ? "oui" : "NON — le micro ne marchera pas") + "</b><br>" +
+    "Reconnaissance vocale du navigateur : <b>" + (SR ? "présente" : "ABSENTE") + "</b><br>" +
+    "En ligne : <b>" + (navigator.onLine ? "oui" : "non") + "</b><br>" +
+    "<span class='muted'>" + esc(navigator.userAgent) + "</span>";
+
+  /* ---------- 1. Dictée ---------- */
+  const status = (html, kind="") => { const s=$("#dict-status"); s.className="status "+kind; s.innerHTML=html; };
+  let rec = null, finalText = "", baseText = "", gotResult = false, t0 = 0, timeout = null;
+  const mic = $("#mic"), stop = $("#stop"), answer = $("#answer");
+  const event = (name, extra={}) => { log.dictation.push({event:name, t:Math.round(performance.now()-t0), ...extra}); render(); };
+
+  function finish() {
+    clearTimeout(timeout);
+    stop.hidden = true; mic.hidden = false; mic.disabled = false;
+    $("#interim").textContent = "";
+  }
+  if (!SR) {
+    mic.disabled = true;
+    status("Micro indisponible : ce navigateur ne propose pas la reconnaissance vocale. Tu peux écrire ta réponse.", "err");
+    log.dictation.push({event:"erreur_micro_indisponible", detail:"API absente"});
+  }
+  mic.addEventListener("click", () => {
+    if (!SR) return;
+    if (!window.isSecureContext) { status("Le micro exige une page en HTTPS.", "err"); return; }
+    answer.blur();                       // ferme le clavier pendant l'écoute
+    t0 = performance.now(); finalText = ""; gotResult = false;
+    baseText = answer.value.trim();      // le texte déjà présent est conservé
+    rec = new SR();
+    rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    mic.disabled = true;
+    status("Demande d’accès au micro…");
+    rec.onstart = () => {
+      event("ecoute_demarree");
+      mic.hidden = true; stop.hidden = false;
+      status("<span class='listening'><span class='wave'><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Écoute en cours… parle en anglais</span>");
+    };
+    rec.onresult = e => {
+      gotResult = true;
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+      }
+      $("#interim").textContent = interim ? "Provisoire : " + interim : "";
+      if (interim) status("Transcription en cours…");
+    };
+    rec.onerror = e => {
+      const map = {
+        "not-allowed": ["erreur_autorisation_refusee", "Accès au micro refusé. Autorise le micro pour ce site (cadenas à gauche de l’adresse > Autorisations), ou écris ta réponse."],
+        "service-not-allowed": ["erreur_autorisation_refusee", "Le service de dictée est bloqué sur cet appareil. Tu peux écrire ta réponse."],
+        "network": ["erreur_reseau", "Pas de connexion : la dictée a besoin d’Internet. Réessaie quand le réseau revient, ou écris ta réponse."],
+        "no-speech": ["aucune_parole", "Je n’ai rien entendu. Réessaie en parlant un peu plus fort."],
+        "audio-capture": ["erreur_micro_indisponible", "Aucun micro utilisable. Tu peux écrire ta réponse."],
+        "language-not-supported": ["erreur_micro_indisponible", "L’anglais n’est pas disponible pour la dictée ici."],
+        "aborted": ["ecoute_arretee", "Écoute interrompue."]
+      };
+      const [name, msg] = map[e.error] || ["erreur_inconnue", "Erreur de dictée (" + e.error + "). Tu peux écrire ta réponse."];
+      event(name, {code:e.error});
+      status(msg, "err");
+      finish();
+    };
+    rec.onend = () => {
+      event("fin_moteur", {texte:finalText});
+      if (finalText.trim()) {
+        answer.value = (baseText ? baseText + " " : "") + finalText.trim();
+        event("transcription_recue", {texte:finalText.trim()});
+        status("✓ Texte transcrit · modifiable. Rien n’est envoyé automatiquement : touche le texte pour le corriger.", "ok");
+      } else if (gotResult === false && !$("#dict-status").classList.contains("err")) {
+        status("Aucun texte reçu. Réessaie.", "err");
+      }
+      finish();
+    };
+    try { rec.start(); event("dictee_demandee"); }
+    catch (err) { event("erreur_demarrage", {detail:String(err)}); status("Impossible de démarrer la dictée : " + esc(err.message), "err"); finish(); }
+    // filet de sécurité si le navigateur ne répond jamais
+    timeout = setTimeout(() => { if (rec) { try { rec.abort(); } catch {} } event("delai_depasse"); status("Le navigateur ne répond pas. Réessaie ou écris ta réponse.", "err"); finish(); }, 20000);
+  });
+  stop.addEventListener("click", () => { event("ecoute_arretee"); status("Transcription en cours…"); try { rec.stop(); } catch {} });
+
+  /* ---------- 2. Recherche de mots ---------- */
+  const samples = ["bank", "run", "resilient", "give up", "muddle through", "take off", "look forward to", "however", "mind your own business", "chore"];
+  $("#chips").innerHTML = samples.map(w => "<button data-w='" + esc(w) + "' lang='en'>" + esc(w) + "</button>").join("");
+  $("#chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { $("#word").value = b.dataset.w; lookup(b.dataset.w); } });
+
+  async function timed(url, opts={}) {
+    const t = performance.now(), ctrl = new AbortController(), id = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(url, {...opts, signal:ctrl.signal, credentials:"omit"});
+      const ms = Math.round(performance.now() - t);
+      let data = null; try { data = await res.json(); } catch {}
+      return {ok:res.ok, status:res.status, ms, data};
+    } catch (err) {
+      return {ok:false, status:0, ms:Math.round(performance.now() - t), error: err.name === "AbortError" ? "délai dépassé" : "bloqué ou injoignable (CORS / réseau)"};
+    } finally { clearTimeout(id); }
+  }
+  const arr = v => Array.isArray(v) ? v : [];
+
+  // Source 1 : freedictionaryapi.com (utilisée par la v11)
+  async function srcFreeDictionary(w) {
+    const r = await timed("https://freedictionaryapi.com/api/v1/entries/en/" + encodeURIComponent(w) + "?translations=true");
+    if (!r.ok) return {...r, senses:[], fr:[], examples:[]};
+    const senses = [], fr = new Set(), examples = [];
+    for (const entry of arr(r.data?.entries)) {
+      for (const s of arr(entry.senses)) {
+        senses.push((entry.partOfSpeech ? "[" + entry.partOfSpeech + "] " : "") + (s.definition || ""));
+        for (const ex of arr(s.examples)) examples.push(typeof ex === "string" ? ex : ex?.text || "");
+        for (const tr of arr(s.translations)) if ((tr.language?.code || tr.code || tr.lang) === "fr") fr.add(tr.word || tr.text);
+        for (const sub of arr(s.subsenses)) for (const ex of arr(sub.examples)) examples.push(typeof ex === "string" ? ex : ex?.text || "");
+      }
+      for (const tr of arr(entry.translations)) if ((tr.language?.code || tr.code) === "fr") fr.add(tr.word || tr.text);
+    }
+    return {...r, senses, fr:[...fr].filter(Boolean), examples:examples.filter(Boolean)};
+  }
+  // Source 2 : dictionaryapi.dev (utilisée par la v11)
+  async function srcDictionaryDev(w) {
+    const r = await timed("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w));
+    if (!r.ok) return {...r, senses:[], fr:[], examples:[]};
+    const senses = [], examples = [];
+    for (const entry of arr(r.data)) for (const m of arr(entry.meanings)) for (const d of arr(m.definitions)) {
+      senses.push("[" + (m.partOfSpeech || "?") + "] " + (d.definition || ""));
+      if (d.example) examples.push(d.example);
+    }
+    return {...r, senses, fr:[], examples};
+  }
+  // Source 3 : Tatoeba (phrases réelles traduites) — deux adresses possibles, on essaie les deux
+  async function srcTatoeba(w) {
+    const urls = [
+      "https://api.tatoeba.org/unstable/sentences?lang=eng&q=" + encodeURIComponent('="' + w + '"') + "&trans:lang=fra&sort=relevance&limit=10",
+      "https://tatoeba.org/en/api_v0/search?from=eng&to=fra&orphans=no&unapproved=no&query=" + encodeURIComponent('="' + w + '"')
+    ];
+    const tries = [];
+    for (const url of urls) {
+      const r = await timed(url);
+      tries.push({url:url.split("?")[0], status:r.status, ms:r.ms, error:r.error});
+      if (!r.ok || !r.data) continue;
+      const pairs = [];
+      for (const s of arr(r.data.data || r.data.results)) {
+        const en = s.text;
+        const trs = arr(s.translations).flat().filter(t => (t.lang || t.language) === "fra");
+        if (en && trs.length) pairs.push(en + "  →  " + trs[0].text);
+      }
+      return {...r, tries, senses:[], fr:[], examples:pairs};
+    }
+    return {ok:false, status:tries.at(-1)?.status ?? 0, ms:tries.reduce((n,t)=>n+t.ms,0), error:tries.map(t=>t.error||("HTTP "+t.status)).join(" / "), tries, senses:[], fr:[], examples:[]};
+  }
+
+  const sources = [["Free Dictionary API (freedictionaryapi.com)", srcFreeDictionary], ["dictionaryapi.dev", srcDictionaryDev], ["Tatoeba (exemples traduits)", srcTatoeba]];
+
+  function block(name, r) {
+    const badge = !r.ok ? "<span class='badge b-ko'>échec</span>" : (r.senses.length || r.examples.length) ? "<span class='badge b-ok'>OK</span>" : "<span class='badge b-mid'>vide</span>";
+    const list = (title, items) => items.length ? "<div class='muted'>" + title + " (" + items.length + ")</div><ul>" + items.slice(0, 4).map(x => "<li lang='en'>" + esc(x) + "</li>").join("") + "</ul>" : "";
+    return "<div class='src'><h3>" + esc(name) + badge + "</h3><div class='muted'>" +
+      (r.ok ? "HTTP " + r.status + " · " + r.ms + " ms" : esc(r.error || ("HTTP " + r.status)) + " · " + r.ms + " ms") + "</div>" +
+      list("Sens trouvés", r.senses) + list("Traductions françaises", r.fr) + list("Exemples", r.examples) + "</div>";
+  }
+
+  async function lookup(word) {
+    const w = String(word || "").trim().toLowerCase();
+    if (!w) return;
+    const box = document.createElement("div");
+    box.innerHTML = "<h3 style='margin:14px 0 0;color:var(--dj)' lang='en'>« " + esc(w) + " »</h3><div class='muted'>Recherche…</div>";
+    $("#results").prepend(box);
+    const out = await Promise.all(sources.map(([, fn]) => fn(w)));
+    box.innerHTML = "<h3 style='margin:14px 0 0;color:var(--dj)' lang='en'>« " + esc(w) + " »</h3>" + out.map((r, i) => block(sources[i][0], r)).join("");
+    log.lookups[w] = Object.fromEntries(out.map((r, i) => [sources[i][0], {ok:r.ok, status:r.status, ms:r.ms, error:r.error, sens:r.senses.length, fr:r.fr.length, exemples:r.examples.length, exemple1:r.examples[0] || null, fr1:r.fr.slice(0, 3)}]));
+    render();
+  }
+  $("#go").addEventListener("click", () => lookup($("#word").value));
+  $("#word").addEventListener("keydown", e => { if (e.key === "Enter") lookup($("#word").value); });
+  $("#all").addEventListener("click", async () => { $("#all").disabled = true; for (const w of samples) await lookup(w); $("#all").disabled = false; });
+
+  /* ---------- 3. Rapport ---------- */
+  $("#copy").addEventListener("click", async () => {
+    const text = JSON.stringify(log, null, 1);
+    try { await navigator.clipboard.writeText(text); $("#copy").textContent = "✓ Copié"; }
+    catch { const r = document.createRange(); r.selectNodeContents($("#report")); getSelection().removeAllRanges(); getSelection().addRange(r); $("#copy").textContent = "Sélectionné : fais Copier"; }
+    setTimeout(() => $("#copy").textContent = "Copier le rapport", 2500);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
