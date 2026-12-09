@@ -1,6 +1,6 @@
 /* Hors connexion : l'app (fichiers locaux) est servie depuis le cache. Les dictionnaires en ligne et la dictée
-   ont besoin d'Internet. Version 0ec3fdef8d, construite le 2026-12-09. */
-const CACHE='bizarre-lexicon-0ec3fdef8d';
+   ont besoin d'Internet. Version 8cb5dc14e9, construite le 2026-12-09. */
+const CACHE='bizarre-lexicon-8cb5dc14e9';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('bizarre-lexicon-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()));});
