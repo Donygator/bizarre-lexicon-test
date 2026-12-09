@@ -2898,7 +2898,7 @@ function live(a){
     <div class="stand-gauges"><div class="stand-gauge" id="dj-gauge">${gaugeContent('DJ',a.hp)}</div><div class="stand-gauge">${gaugeContent('Mind Games',a.enemyHp)}</div></div>`:cue}
     <div class="session-strip"><span>${timed?'Réponses <b>'+a.answers.length:'Cartes parcourues <b>'+a.cursor+' / '+a.queue.length}</b></span>${a.rpg?`<b>Combo ×${a.combo} · +${a.xp} XP</b>`:''}</div>
     <progress id="mission-progress" aria-label="Progression de la mission" class="wide-progress" value="${timed?time:a.cursor}" max="${timed?Number(a.minutes)*60000:a.queue.length}"></progress>
-    <p id="time-up" class="last-answer" ${timed&&time>=Number(a.minutes)*60000?'':'hidden'}>Temps écoulé · tu peux encore répondre à cette carte. ${a.answers.length?btn('Recevoir ma récompense','end-ok','primary','flag'):''}</p>
+    <p id="time-up" class="last-answer" ${timed&&time>=Number(a.minutes)*60000?'':'hidden'}>Temps écoulé · tu peux encore répondre à cette carte. ${a.answers.length?btn(meta.settings.alliesOn!==false&&!a.alliesOff&&Awake.roster(meta.awakening).length?'Recevoir ma récompense':'Voir le bilan','end-ok','primary','flag'):''}</p>
     <div class="flash"><div class="row center">${chip(c.category,'violet')}${usageChip(c)}${chip(p.label)}${iconBtn('Mettre cette carte à la corbeille','review-trash','trash',c.id)}</div><h2 lang="${esc(p.lang)}">${esc(p.q)}</h2>
     ${a.face?`<hr><small>${esc(E.speech(c)?c.correctionType||'Version correcte':'Réponse')}</small><h3>${esc(p.a)}</h3>${c.natural&&c.natural!==p.a?`<p>Version naturelle · ${esc(c.natural)}</p>`:''}${c.explanation?`<p>${esc(c.explanation)}</p>`:''}${c.grammar?`<small>${esc(c.grammar)}</small>`:''}${c.example&&c.example!==p.a?`<p>${esc(c.example)}</p>`:''}${verbPanel(c)}`:hear(p.q,p.lang)+'<div>'+btn('Retourner la carte','flip','primary','layers')+'</div>'}</div>
     ${a.face?`<div class="grades grades-dock" role="group" aria-label="Ton résultat"><button class="btn grade-ora" data-a="grade" data-v="good" aria-label="Bonne réponse"><b>ORA !</b><small>Bonne réponse</small></button><button class="btn grade-idk" data-a="grade" data-v="forgot"><b>?</b><small>Je ne sais pas</small></button><button class="btn grade-muda" data-a="grade" data-v="wrong" aria-label="Mauvaise réponse"><b>MUDA !</b><small>Mauvaise</small></button></div>`:''}
@@ -2941,12 +2941,19 @@ async function archive(){
   }finally{ending=false;}
 }
 async function endMission(){
-  const a=meta.active;if(!a||a.phase!=='study'||saving||ending)return;
+  const a=meta.active;if(!a||saving||ending)return;
+  if(a.result&&a.phase!=='encounter')return archive();   // session déjà terminée (ex. alliées coupées) : on ouvre le bilan
+  if(a.phase!=='study')return;
   const ms=activeTime(a),completed=Battle.timed(a)&&ms>=Number(a.minutes)*60000&&a.answers.length>0;
   const end=Battle.finish({...a,elapsed:ms},meta.awakening,completed);
-  if(end.active.phase==='encounter'||completed) {
-    await persist({next:{...meta,active:end.active,awakening:end.profile,
-      act:completed?Math.max(meta.act,E.actFor(E.stats(cards).mastered,Battle.completedCount(meta.sessions)+1)):meta.act}});
+  const act=completed?Math.max(meta.act,E.actFor(E.stats(cards).mastered,Battle.completedCount(meta.sessions)+1)):meta.act;
+  if(end.active.phase==='encounter') {
+    await persist({next:{...meta,active:end.active,awakening:end.profile,act}});
+  } else if(completed) {
+    // Pas d'alliée à la fin (masque de pierre, alliées coupées ou aucune alliée) : bilan direct.
+    lastSummary={...end.active,pending:null,phase:'archived'};
+    await persist({next:{...meta,active:null,awakening:end.profile,act,sessions:[...meta.sessions,lastSummary]}});
+    setTimeout(()=>{try{Director.page('review',meta.active);}catch{}},0);
   } else {
     lastSummary={...end.active,phase:'archived'};
     await persist({next:{...meta,active:null,sessions:[...meta.sessions,lastSummary]}});
