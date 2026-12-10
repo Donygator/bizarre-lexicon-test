@@ -3936,6 +3936,11 @@ const trainingDraft=new Map();
 const trainingRuns=()=>meta.tenseRuns||[];
 const currentTraining=()=>trainingRuns().find(r=>r.id===trainingSelection);
 const trainingPrompt=r=>TenseTraining.prompts.get(r.deck[r.answers.length]);
+// Séances interrompues : terminées si au moins une réponse (elles rejoignent l'historique), supprimées si vides.
+function closeRuns(runs,keep=null){const now=Date.now();return runs.filter(r=>r.endedAt||r.id===keep||r.answers.length).map(r=>r.endedAt||r.id===keep?r:{...r,endedAt:now,pending:null,notice:null,stopped:true});}
+async function stopTraining(id){const r=trainingRuns().find(x=>x.id===id);if(!r)return;
+  const runs=trainingRuns().filter(x=>x.id!==id||x.answers.length).map(x=>x.id===id?{...x,endedAt:Date.now(),pending:null,notice:null,stopped:true}:x);
+  await persist({next:{...meta,tenseRuns:runs}});trainingSelection=r.answers.length?id:null;render();}
 function saveTraining(run,awakening=meta.awakening){
   run={...run,updatedAt:Date.now()};
   const runs=trainingRuns();
@@ -3953,7 +3958,7 @@ function trainingHome(){
     TenseTraining.lessons.filter(l=>l.group===group).map(l=>'<option value="'+esc(l.id)+'">'+esc(l.label)+'</option>').join('')+'</optgroup>').join('');
   const history=runs.filter(r=>r.endedAt).slice(0,8);
   return head('verbs','Entraînement aux temps','Traduis du français vers l’anglais en respectant le temps ou la forme tirés au sort.')+
-    runs.filter(r=>!r.endedAt).map(r=>'<div class="panel">'+line('Séance en cours',r.answers.length+' / '+r.deck.length)+btn('Reprendre','tense-open','primary','play',r.id)+'</div>').join('')+
+    runs.filter(r=>!r.endedAt).map(r=>'<div class="panel">'+line('Séance en cours',r.answers.length+' / '+r.deck.length)+'<div class="row">'+btn('Reprendre','tense-open','primary','play',r.id)+btn('Arrêter','tense-stop','outline','close',r.id)+'</div></div>').join('')+
     '<form id="tense-setup" class="panel tense-setup"><h2>Nouvelle séance</h2><label class="field">Temps et formes<select name="scope">'+choices+'</select></label>'+
     sel('length','Nombre de phrases',[['5','5 phrases'],['10','10 phrases'],['20','20 phrases'],['24','24 phrases']],'10')+
     '<small>La séance utilise les phrases disponibles dans ta sélection, sans répétition.</small><button class="btn primary" type="submit">Démarrer la séance</button></form>'+
@@ -3975,7 +3980,7 @@ function trainingPage(){
   if(r.endedAt)return trainingSummary(r);
   const q=trainingPrompt(r),n=r.answers.length+1,done=n>=r.deck.length;
   const title=head('verbs','Entraînement aux temps','Phrase '+n+' sur '+r.deck.length,
-    btn('Mes entraînements','tense-home','outline','verbs'));
+    btn('Mes entraînements','tense-home','outline','verbs')+btn('Terminer la séance','tense-stop','outline','flag',r.id));
   const prompt='<div class="row">'+chip(q.label)+' '+chip(q.form)+'</div><h2 lang="fr">'+esc(q.fr)+'</h2>';
   let body;
   if(r.pending){
@@ -3999,7 +4004,7 @@ function bindTraining(){
       const data=new FormData(setup),deck=TenseTraining.deck(data.get('scope'),Number(data.get('length')),trainingRuns());
       if(!deck.length)throw Error('Aucune phrase dans cette sélection.');
       const run={id:E.uid(),startedAt:Date.now(),deck,answers:[],supportAt:1+Math.floor(Math.random()*Math.max(1,deck.length-1)),draw:Awake.plan()};
-      await saveTraining(run);trainingSelection=run.id;render();
+      await persist({next:{...meta,tenseRuns:closeRuns(trainingRuns())}});await saveTraining(run);trainingSelection=run.id;render();
     }catch(error){fail(error);}
   };
   const form=$('#tense-answer');
@@ -4023,6 +4028,7 @@ Object.assign(actions,{
   'tense-home':()=>{trainingSelection=null;render();},
   'tense-open':id=>{if(trainingRuns().some(r=>r.id===id)){trainingSelection=id;render();}},
   'tense-skip':()=>compareTraining(''),
+  'tense-stop':id=>stopTraining(id||trainingSelection),
   'tense-grade':async verdict=>{
     const r=currentTraining();if(!r?.pending||r.endedAt||r.notice)return;
     const q=TenseTraining.prompts.get(r.deck[r.answers.length]),text=r.pending.text,exact=!!text&&!!q&&TenseTraining.matches(text,q);
