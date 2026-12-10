@@ -3958,7 +3958,7 @@ function trainingHome(){
     TenseTraining.lessons.filter(l=>l.group===group).map(l=>'<option value="'+esc(l.id)+'">'+esc(l.label)+'</option>').join('')+'</optgroup>').join('');
   const history=runs.filter(r=>r.endedAt).slice(0,8);
   return head('verbs','Entraînement aux temps','Traduis du français vers l’anglais en respectant le temps ou la forme tirés au sort.')+
-    runs.filter(r=>!r.endedAt).map(r=>'<div class="panel">'+line('Séance en cours',r.answers.length+' / '+r.deck.length)+'<div class="row">'+btn('Reprendre','tense-open','primary','play',r.id)+btn('Arrêter','tense-stop','outline','close',r.id)+'</div></div>').join('')+
+    runs.filter(r=>!r.endedAt).map(r=>'<div class="panel">'+line('Séance en cours',r.answers.length+' / '+r.deck.length)+'<div class="row">'+btn('Reprendre','tense-open','primary','play',r.id)+btn('Terminer','tense-stop','outline','flag',r.id)+'</div></div>').join('')+
     '<form id="tense-setup" class="panel tense-setup"><h2>Nouvelle séance</h2><label class="field">Temps et formes<select name="scope">'+choices+'</select></label>'+
     sel('length','Nombre de phrases',[['5','5 phrases'],['10','10 phrases'],['20','20 phrases'],['24','24 phrases']],'10')+
     '<small>La séance utilise les phrases disponibles dans ta sélection, sans répétition.</small><button class="btn primary" type="submit">Démarrer la séance</button></form>'+
